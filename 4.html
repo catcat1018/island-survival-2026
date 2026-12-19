@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>荒岛求生 · 命座觉醒 v4</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#141b24; --panel2:#1b2430; --border:#2a3644;
+    --text:#dbe6f0; --dim:#7d8b9c; --accent:#4aa3ff;
+    --hp:#f2554a; --hunger:#e0a33a; --thirst:#35c3d0;
+    --stamina:#3fbf6a; --sanity:#a878ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+    font-size:15px;line-height:1.65;
+    display:flex;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto;
+    overflow:hidden;
+  }
+  #hud{background:var(--panel);border-bottom:1px solid var(--border);padding:7px 10px;flex-shrink:0;}
+  #meta{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--dim);margin-bottom:6px;gap:5px;flex-wrap:wrap;}
+  #meta b{color:var(--accent);font-weight:600;}
+  .chip{background:var(--panel2);border:1px solid var(--border);border-radius:20px;padding:2px 9px;font-size:12px;color:var(--text);cursor:pointer;user-select:none;}
+  .chip:hover{border-color:var(--accent);}
+  .chip.god{color:#6fe08a;}
+  #bars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .stat{display:flex;flex-direction:column;gap:2px;}
+  .stat .lbl{font-size:10.5px;color:var(--dim);display:flex;justify-content:space-between;}
+  .bar{height:6px;background:#0a0e13;border-radius:4px;overflow:hidden;border:1px solid #22303d;}
+  .bar i{display:block;height:100%;width:100%;transition:width .35s ease;border-radius:4px;}
+  #story{flex:1;overflow-y:auto;padding:12px 14px 6px;scroll-behavior:smooth;}
+  #story::-webkit-scrollbar{width:5px;}
+  #story::-webkit-scrollbar-thumb{background:#2a3644;border-radius:4px;}
+  .line{margin-bottom:10px;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .narr{color:#c3d0de;}
+  .sys{color:#6f8ba8;font-size:13px;border-left:2px solid #2a3644;padding-left:9px;}
+  .good{color:#6fe08a;}
+  .warn{color:#ff9a6b;}
+  .bad{color:#ff6b6b;}
+  .title{color:var(--accent);font-weight:700;font-size:15px;letter-spacing:1px;margin:12px 0 6px;border-bottom:1px solid #22303d;padding-bottom:4px;}
+  .em{color:#ffd479;}
+  .weather{font-size:12px;color:var(--dim);}
+  #choices{flex-shrink:0;padding:8px 10px;border-top:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;}
+  .opt{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;cursor:pointer;transition:.15s;text-align:left;color:var(--text);font-size:14px;font-family:inherit;width:100%;}
+  .opt:hover{border-color:var(--accent);background:#1f2c3a;transform:translateX(2px);}
+  .opt .key{flex-shrink:0;width:20px;height:20px;border-radius:5px;background:#2a3644;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--accent);font-weight:700;}
+  .opt .txt{flex:1;}
+  .opt .cost{font-size:11.5px;color:var(--dim);flex-shrink:0;}
+  .opt.dim{opacity:.45;cursor:not-allowed;}
+  #inputrow{flex-shrink:0;display:flex;gap:7px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--border);}
+  #cmd{flex:1;background:#0a0e13;border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:14px;font-family:inherit;outline:none;}
+  #cmd:focus{border-color:var(--accent);}
+  #send{background:var(--accent);border:none;border-radius:8px;color:#06121f;font-weight:700;padding:0 16px;cursor:pointer;font-size:14px;font-family:inherit;transition:.15s;}
+  #send:active{transform:scale(.95);}
+  #difficulty-screen{
+    position:fixed;inset:0;background:rgba(11,15,20,.97);
+    display:none;flex-direction:column;justify-content:center;align-items:center;
+    padding:24px;z-index:100;
+  }
+  #difficulty-screen h2{color:var(--text);font-size:20px;margin-bottom:6px;letter-spacing:1px;}
+  #difficulty-screen p{color:var(--dim);font-size:13px;margin-bottom:22px;text-align:center;}
+  #difficulty-screen .diff-btn{
+    width:100%;max-width:340px;margin-bottom:9px;padding:12px 16px;
+    background:var(--panel2);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);font-family:inherit;font-size:14.5px;cursor:pointer;
+    text-align:left;transition:.15s;
+  }
+  #difficulty-screen .diff-btn:hover{border-color:var(--accent);background:#1f2c3a;}
+  #difficulty-screen .diff-btn b{color:var(--accent);display:block;margin-bottom:2px;}
+  #difficulty-screen .diff-btn small{color:var(--dim);font-size:12px;}
+  #explore-panel{
+    position:fixed;inset:0;background:rgba(11,15,20,.94);
+    display:none;flex-direction:column;justify-content:center;align-items:center;
+    padding:20px;z-index:90;overflow-y:auto;
+  }
+  #explore-panel h3{color:var(--text);font-size:16px;margin-bottom:4px;}
+  #explore-panel p{color:var(--dim);font-size:12.5px;margin-bottom:14px;}
+  .target-chip{
+    display:inline-block;margin:4px;padding:8px 14px;background:var(--panel2);
+    border:1px solid var(--border);border-radius:20px;font-size:13.5px;
+    color:var(--text);cursor:pointer;transition:.15s;user-select:none;
+  }
+  .target-chip.on{background:#16222f;border-color:var(--accent);color:var(--accent);}
+  .target-chip.disabled{opacity:.35;cursor:not-allowed;}
+  #explore-panel .start-btn{
+    margin-top:16px;padding:11px 36px;background:var(--accent);border:none;
+    border-radius:9px;color:#06121f;font-weight:700;font-size:14.5px;
+    cursor:pointer;font-family:inherit;
+  }
+  #explore-panel .start-btn:disabled{opacity:.4;cursor:not-allowed;}
+  #explore-panel .cancel-btn{
+    margin-top:8px;padding:8px 24px;background:transparent;border:1px solid var(--border);
+    border-radius:9px;color:var(--dim);font-size:13px;cursor:pointer;font-family:inherit;
+  }
+  @media (max-width:420px){
+    .stat .lbl{font-size:9.5px;}
+    body{font-size:14.5px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div id="meta">
+    <span><b id="m-day">第1天</b> · <span id="m-phase">清晨</span> · <span id="m-region">海滩</span></span>
+    <span class="weather" id="m-weather">☀️ 晴朗</span>
+    <span class="chip" id="btn-bgm">🎵</span>
+    <span class="chip" id="btn-menu">⚙</span>
+  </div>
+  <div id="meta" style="margin-bottom:6px;">
+    <span class="chip">🌊 <span id="m-coins">0</span></span>
+    <span class="chip">✨ 命座 <span id="m-cons">0</span>/6</span>
+    <span class="chip">🎒 <span id="m-bag">0</span>/30</span>
+    <span class="chip" id="m-diff">普通</span>
+  </div>
+  <div id="bars">
+    <div class="stat"><div class="lbl"><span>生命</span><span id="v-hp">100</span></div><div class="bar"><i id="b-hp" style="background:var(--hp)"></i></div></div>
+    <div class="stat"><div class="lbl"><span>饥饿</span><span id="v-hunger">100</span></div><div class="bar"><i id="b-hunger" style="background:var(--hunger)"></i></div></div>
+    <div class="stat"><div class="lbl"><span>饮水</span><span id="v-thirst">100</span></div><div class="bar"><i id="b-thirst" style="background:var(--thirst)"></i></div></div>
+    <div class="stat"><div class="lbl"><span>体力</span><span id="v-stamina">100</span></div><div class="bar"><i id="b-stamina" style="background:var(--stamina)"></i></div></div>
+    <div class="stat"><div class="lbl"><span>精神</span><span id="v-sanity">100</span></div><div class="bar"><i id="b-sanity" style="background:var(--sanity)"></i></div></div>
+  </div>
+</div>
+
+<div id="story"></div>
+<div id="choices"></div>
+<div id="inputrow">
+  <input id="cmd" placeholder="输入你想做的事…" autocomplete="off">
+  <button id="send">执行</button>
+</div>
+
+<div id="difficulty-screen">
+  <h2>选择难度</h2>
+  <p>难度决定消耗、危险、商店价格与命座解锁规则</p>
+  <button class="diff-btn" onclick="startGame('novice')"><b>新手</b><small>轻松求生，命座纯币解锁，无滞留叠加</small></button>
+  <button class="diff-btn" onclick="startGame('easy')"><b>简单</b><small>稍难一点，命座纯币解锁，无滞留叠加</small></button>
+  <button class="diff-btn" onclick="startGame('normal')"><b>普通</b><small>标准体验，4-6命需核心，无滞留</small></button>
+  <button class="diff-btn" onclick="startGame('hard')"><b>困难</b><small>命座需核心+币，命座强化+20%，滞留叠加</small></button>
+  <button class="diff-btn" onclick="startGame('nightmare')"><b>噩梦</b><small>无补给、滞留最快、命座强化+40%、核心更深</small></button>
+</div>
+
+<div id="explore-panel">
+  <h3>有目的地搜寻</h3>
+  <p>勾选越多，体力消耗越高，各目标独立判定</p>
+  <div id="target-chips"></div>
+  <button class="start-btn" id="start-explore-btn">开始搜寻</button>
+  <button class="cancel-btn" id="cancel-explore-btn">取消</button>
+</div>
+
+<input type="file" id="bgm-picker" webkitdirectory multiple style="display:none">
+<input type="file" id="save-import" style="display:none">
+
+<script>
+/* =========================================================
+   荒岛求生 · 命座觉醒 v4
+   ========================================================= */
+
+const VERSION = 4;
+const PHASES = ['清晨','正午','黄昏','深夜'];
+
+/* ---------- 难度配置 ---------- */
+const DIFF = {
+  novice:    {name:'新手', consume:0.6, danger:0.5,  coin:1.2, shop:0.7,  conPower:1.0, stay:false, startSupply:{water:2,coconut:2}, coreRule:'none'},
+  easy:      {name:'简单', consume:0.8, danger:0.75, coin:1.1, shop:0.85, conPower:1.0, stay:false, startSupply:{}, coreRule:'none'},
+  normal:    {name:'普通', consume:1.0, danger:1.0,  coin:1.0, shop:1.0,  conPower:1.0, stay:false, startSupply:{}, coreRule:'late'},
+  hard:      {name:'困难', consume:1.2, danger:1.25, coin:1.0, shop:1.15, conPower:1.2, stay:true,  startSupply:{}, coreRule:'all'},
+  nightmare: {name:'噩梦', consume:1.4, danger:1.5,  coin:0.9, shop:1.3,  conPower:1.4, stay:true,  startSupply:{}, coreRule:'all'}
+};
+
+/* ---------- 天气配置 ---------- */
+const WEATHERS = {
+  sunny:     {name:'晴朗', icon:'☀️', thirstAdd:0, hungerAdd:0, sanityAdd:0, dangerAdd:0, fire:false, noSea:false, weight:5},
+  scorching: {name:'烈日', icon:'🔥', thirstAdd:3, hungerAdd:0, sanityAdd:0, dangerAdd:0, fire:false, noSea:false, weight:2},
+  cold:      {name:'寒冬', icon:'❄️', thirstAdd:0, hungerAdd:2, sanityAdd:0, dangerAdd:0, fire:false, noSea:false, weight:2},
+  rain:      {name:'暴雨', icon:'🌧️', thirstAdd:0, hungerAdd:0, sanityAdd:0, dangerAdd:0, fire:true,  noSea:false, weight:2},
+  fog:       {name:'浓雾', icon:'🌫️', thirstAdd:0, hungerAdd:0, sanityAdd:-1, dangerAdd:0.1, fire:false, noSea:false, weight:2},
+  storm:     {name:'风暴', icon:'⛈️', thirstAdd:0, hungerAdd:0, sanityAdd:0, dangerAdd:0.15, fire:false, noSea:true, weight:1}
+};
+const WEATHER_ORDER = ['sunny','scorching','cold','rain','fog','storm'];
+
+/* ---------- 区域配置 ---------- */
+const REGIONS = {
+  '海滩': {unlock:0,  res:['wood','stone','coconut','water'], danger:0.05, desc:'潮湿的沙地，椰影摇晃。'},
+  '丛林': {unlock:2,  res:['wood','berry','stone','meat'],   danger:0.20, desc:'藤蔓缠住脚踝，空气里有腐烂果实的甜味。'},
+  '山地': {unlock:5,  res:['stone','wood','ore','water'],    danger:0.25, desc:'风从岩缝里灌下来，远处的海像一块碎玻璃。'},
+  '废墟': {unlock:9,  res:['stone','card','water'],          danger:0.35, desc:'半埋在沙里的金属骨架，像某种巨大生物的肋骨。'},
+  '洞穴': {unlock:14, res:['ore','stone','card','water','meat'], danger:0.45, desc:'黑暗有重量，你的呼吸被洞壁放大。'}
+};
+const LINKS = {
+  '海滩': ['丛林'],
+  '丛林': ['海滩','山地'],
+  '山地': ['丛林','废墟'],
+  '废墟': ['山地','洞穴'],
+  '洞穴': ['废墟']
+};
+
+/* ---------- 卡牌 ---------- */
+const CARD_DEFS = {
+  bottle:  {name:'淡水瓶',   desc:'饮水消耗 -20%',        icon:'💧'},
+  hunter:  {name:'老猎手',   desc:'采集/探索收益 +30%',   icon:'🏹'},
+  harbor:  {name:'避风港',   desc:'夜间精神消耗减半',     icon:'🏕️'},
+  wildsoul:{name:'荒野之魂', desc:'体力上限 +30',         icon:'🌿'},
+  lucky:   {name:'幸运星',   desc:'荒岛币获取 +50%',      icon:'⭐'}
+};
+
+/* ---------- 命座 ---------- */
+const CON_COST = [100, 300, 700, 1500, 3000, 6000];
+const CON_NAMES = ['','拾荒者','轻装上阵','篝火之心','野性直觉','万物可食','不死图腾'];
+const CON_DESC  = ['',
+  '采集时 20% 概率额外获得 1 份资源。',
+  '体力消耗 -15%，探索负重减半。',
+  '可点燃篝火：夜间精神消耗大幅降低。',
+  '首次致命伤害免疫，HP 保留 1 点（每局一次）。',
+  '有毒食物可安全食用，食物恢复 +30%。',
+  '饥饿/饮水归零后不再掉血，进入「透支」状态。'
+];
+const CON_STRONG = ['',
+  '采集时 40% 额外 +1 份，且采集必出至少 1 份。',
+  '体力消耗 -25%，移动不耗体力。',
+  '篝火范围翻倍，夜间精神消耗归零。',
+  '免死 2 次/局。',
+  '食物恢复 +80%。',
+  '透支上限 400，透支不再扣 HP 上限。'
+];
+
+/* ---------- 建筑 ---------- */
+const BUILDINGS = {
+  ranch:  {name:'牧场',   cost:{wood:8, stone:4},  upgrade:[{wood:10,stone:5,coins:500},{wood:20,stone:10,coins:1500}], desc:'每天 +1 肉（Lv2 +2，Lv3 +3）'},
+  garden: {name:'菜园',   cost:{wood:5, stone:2},  upgrade:[{wood:8,stone:4,coins:400},{wood:15,stone:8,coins:1200}],   desc:'每天 +1 浆果（Lv2 +2，Lv3 +3）'},
+  purifier:{name:'净水器', cost:{wood:3, stone:2},  upgrade:[{stone:5,coins:600},{stone:10,coins:1500}],                     desc:'每天 +1 淡水（Lv2 +2，Lv3 +3）'},
+  trap:   {name:'陷阱',   cost:{wood:3, stone:1},  upgrade:[{wood:5,stone:2,coins:400},{wood:10,stone:5,coins:1000}],       desc:'每天 50% +1 肉（Lv2 70%，Lv3 90%）'},
+  camp:   {name:'营地',   cost:{wood:6, stone:3},  upgrade:[],                                                              desc:'可休息+50%，滞留减速，制作不耗时'}
+};
+
+/* ---------- 命座核心 ---------- */
+const CORE_LOCATIONS = {
+  '海滩': {id:'core1', name:'沙滩核心'},
+  '丛林': {id:'core2', name:'丛林核心'},
+  '山地': {id:'core3', name:'山地核心'},
+  '废墟': {id:'core4', name:'废墟核心'},
+  '洞穴': {id:'core5', name:'洞穴核心'}
+};
+
+/* ---------- 回忆片段 ---------- */
+const MEMORIES = [
+  {id:'cat1', scene:'sleep', minDay:1, text:'你想起家里的猫。它总在下午三点跳上窗台，把阳光踩成一小块暖的。'},
+  {id:'cat2', scene:'sit',   minDay:3, text:'有次你半夜醒来，发现猫蹲在枕头边盯着你。你以为它饿了，后来才明白，它只是在确认你还活着。'},
+  {id:'home1',scene:'sleep', minDay:2, text:'你记得冰箱门上贴着的外卖单，记得水壶烧开时那种咕噜声。你以前觉得那是噪音。'},
+  {id:'home2',scene:'fire',  minDay:4, text:'你想起某个加班的晚上，在便利店买了一盒温热的饭。收银员说慢走，你说谢谢。'},
+  {id:'person1',scene:'sit', minDay:5, text:'你想起一个人。想起他笑起来的时候，眼睛会先弯一下。'},
+  {id:'person2',scene:'sleep',minDay:7,text:'你想起某个雨夜，有人把伞往你这边偏了偏。你当时没道谢。'},
+  {id:'leave1',scene:'fire', minDay:9, text:'你想起出发那天，行李箱轮子在楼道里滚出很大的声音。你回头看了一眼，门还开着。'},
+  {id:'island1',scene:'sleep',minDay:14,text:'你想起第一天醒来的时候，海水也是这样涨上来。那时候你还以为，这只是一个噩梦。'}
+];
+
+/* ---------- 全局状态 ---------- */
+const S = {
+  version: VERSION,
+  diff: 'normal',
+  hp:100, hunger:85, thirst:80, stamina:90, sanity:85,
+  day:1, phase:0, region:'海滩',
+  weather:'sunny', weatherStrength:0,
+  coins:300, cons:0,
+  luck:50,
+  stayDays:0,
+  inv:{wood:4, stone:2, coconut:1, water:1, berry:0, meat:0, ore:0, card:0},
+  bagCap:30,
+  cards:[],
+  buildings:{},
+  cores:[],
+  clues:[],
+  memories:[],
+  flags:{fire:false, axe:false, purifier:false, explored:0, wildUsed:false, checkedDay:0, lastCheckinDay:0, raft:false, lastMemoryDay:0, shopDay:0, shopBought:0},
+  endless:false,
+  god:false, cheat:false,
+  dead:false,
+  overdraw:0
+};
+
+/* ---------- 工具 ---------- */
+const $ = id => document.getElementById(id);
+const storyEl = $('story');
+const choicesEl = $('choices');
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rnd = arr => arr[Math.floor(Math.random()*arr.length)];
+const chance = p => Math.random() < p;
+const LOG = [];
+
+function say(text, cls='narr'){
+  const d = document.createElement('div');
+  d.className = 'line ' + cls;
+  d.innerHTML = text;
+  storyEl.appendChild(d);
+  storyEl.scrollTop = storyEl.scrollHeight;
+  LOG.push({day:S.day, phase:PHASES[S.phase], region:S.region, type:cls, text:text.replace(/<[^>]+>/g,'')});
+}
+function title(t){ say(t, 'title'); }
+function resName(k){
+  return {wood:'木头', stone:'石头', coconut:'椰子', water:'淡水', berry:'浆果', meat:'肉', ore:'矿石', card:'卡牌碎片'}[k] || k;
+}
+function bagWeight(){
+  const W = {wood:2, stone:3, ore:4, coconut:2, berry:1, meat:2, water:2, card:0};
+  let total = 0;
+  for (const [k,v] of Object.entries(S.inv)) total += (W[k]||1) * v;
+  return total;
+}
+
+/* ---------- 计算器（统一倍率入口） ---------- */
+function D(){ return DIFF[S.diff]; }
+function W(){ return WEATHERS[S.weather]; }
+function hpMax(){
+  let base = 100;
+  if (S.cons >= 6){
+    const od = Math.abs(Math.min(0,S.hunger)) + Math.abs(Math.min(0,S.thirst));
+    base -= od * (S.diff === 'nightmare' ? 0 : 0.25);
+  }
+  return Math.max(1, Math.round(base));
+}
+function staminaMax(){ return 100 + (hasCard('wildsoul') ? 30 : 0); }
+function stayLv(){
+  if (!D().stay) return 0;
+  return Math.min(3, Math.floor(S.stayDays / (S.diff === 'nightmare' ? 1 : 2)));
+}
+function getThirstDrain(){
+  let base = 5 * D().consume + W().thirstAdd;
+  if (hasCard('bottle')) base *= 0.8;
+  if (S.phase === 1) base += 2;
+  return base;
+}
+function getHungerDrain(){
+  return 4 * D().consume + W().hungerAdd;
+}
+function getDanger(region){
+  let d = REGIONS[region].danger * D().danger + W().dangerAdd + stayLv() * 0.05;
+  const luckMod = 1 - (S.luck - 50) / 250;
+  d *= luckMod;
+  return Math.min(0.7, d);
+}
+function gatherBonus(){
+  let b = 1;
+  if (hasCard('hunter')) b += 0.3;
+  if (S.cons >= 1) b += 0.2;
+  if (S.flags.axe) b += 0.5;
+  return b;
+}
+function coinBonus(){ return (hasCard('lucky') ? 1.5 : 1) * D().coin; }
+function conPower(){ return D().conPower; }
+function hasCard(id){ return S.cards.some(c=>c.id===id); }
+
+/* ---------- 伤害入口 ---------- */
+function applyDamage(amount, reason){
+  if (S.god){ say(`<span class="good">【无敌】${reason||'伤害'}被免疫。</span>`); return; }
+  S.hp -= amount;
+  if (S.hp <= 0) handleDeath();
+}
+
+/* ---------- 渲染 HUD ---------- */
+function renderHUD(){
+  $('m-day').textContent = '第' + S.day + '天' + (S.endless ? ' · 无尽Lv.' + (Math.min(5,Math.floor((S.day-1)/7))+1) : '');
+  $('m-phase').textContent = PHASES[S.phase];
+  $('m-region').textContent = S.region;
+  $('m-weather').textContent = W().icon + ' ' + W().name;
+  $('m-coins').textContent = Math.floor(S.coins);
+  $('m-cons').textContent = S.cons;
+  $('m-bag').textContent = bagWeight();
+  $('m-diff').textContent = D().name;
+  const set = (id, v, max) => {
+    $('b-'+id).style.width = clamp(v/max*100,0,100) + '%';
+    $('v-'+id).textContent = Math.round(v);
+  };
+  set('hp', S.hp, hpMax());
+  set('hunger', S.hunger, 100);
+  set('thirst', S.thirst, 100);
+  set('stamina', S.stamina, staminaMax());
+  set('sanity', S.sanity, 100);
+  let g = $('m-god');
+  if (S.god && !g){
+    g = document.createElement('span');
+    g.id = 'm-god';
+    g.className = 'chip god';
+    g.textContent = '🛡️ 无敌';
+    document.querySelector('#hud #meta').appendChild(g);
+  } else if (!S.god && g) g.remove();
+}
+
+/* ---------- 天气 ---------- */
+function rollWeather(){
+  const prev = S.weather;
+  // 60% 渐进（邻近强度），40% 突变
+  if (chance(0.6) && prev){
+    const idx = WEATHER_ORDER.indexOf(prev);
+    const options = [WEATHER_ORDER[Math.max(0,idx-1)], prev, WEATHER_ORDER[Math.min(WEATHER_ORDER.length-1,idx+1)]];
+    S.weather = rnd(options);
+  } else {
+    // 按权重随机
+    const weights = WEATHER_ORDER.map(k => {
+      let w = WEATHERS[k].weight;
+      if (k === 'scorching' || k === 'cold' || k === 'rain' || k === 'storm') {
+        w = S.diff === 'nightmare' ? w * 2 : w;
+      }
+      return w;
+    });
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random() * total;
+    for (let i=0;i<WEATHER_ORDER.length;i++){
+      r -= weights[i];
+      if (r <= 0){ S.weather = WEATHER_ORDER[i]; break; }
+    }
+  }
+  const w = W();
+  if (w.fire && S.flags.fire){
+    S.flags.fire = false;
+    say('<span class="warn">暴雨浇灭了你的篝火。</span>');
+  }
+  say(`<span class="weather">${w.icon} 今天是${w.name}。</span>`, 'sys');
+}
+
+/* ---------- 时间与生存 ---------- */
+function advanceTime(){
+  S.phase++;
+  if (S.phase >= 4){
+    S.phase = 0;
+    S.day++;
+    S.flags.checkedDay = 0;
+    S.stayDays++;
+    rollWeather();
+    dailyProduce();
+  }
+}
+
+function dailyProduce(){
+  const out = [];
+  if (S.buildings.purifier){
+    const lv = S.buildings.purifier;
+    S.inv.water = (S.inv.water||0) + lv;
+    out.push('净水器 +' + lv + ' 淡水');
+  }
+  if (S.buildings.ranch){
+    const lv = S.buildings.ranch;
+    S.inv.meat = (S.inv.meat||0) + lv;
+    out.push('牧场 +' + lv + ' 肉');
+  }
+  if (S.buildings.garden){
+    const lv = S.buildings.garden;
+    S.inv.berry = (S.inv.berry||0) + lv;
+    out.push('菜园 +' + lv + ' 浆果');
+  }
+  if (S.buildings.trap){
+    const lv = S.buildings.trap;
+    const p = lv === 1 ? 0.5 : (lv === 2 ? 0.7 : 0.9);
+    if (chance(p)){ S.inv.meat = (S.inv.meat||0) + 1; out.push('陷阱 +1 肉'); }
+  }
+  if (out.length) say(`<span class="good">【每日产出】${out.join('；')}</span>`);
+}
+
+function applySurvival(){
+  if (S.god){
+    S.hunger=100; S.thirst=100; S.stamina=staminaMax(); S.sanity=100; S.hp=hpMax();
+    return;
+  }
+  const night = S.phase === 3;
+  S.hunger = clamp(S.hunger - getHungerDrain(), -100, 100);
+  S.thirst = clamp(S.thirst - getThirstDrain(), -100, 100);
+
+  let sd = W().sanityAdd * -1;
+  if (night) sd = S.flags.fire ? 0.5 : 4;
+  if (hasCard('harbor') && night) sd *= 0.5;
+  if (S.diff === 'nightmare' && night && S.cons >= 3) sd = 0;
+  if (S.sanity < 30) sd += 1;
+  S.sanity = clamp(S.sanity - Math.max(0, sd), 0, 100);
+
+  let std = night && !S.flags.fire ? 4 : 2;
+  if (S.cons >= 2) std *= (S.diff === 'nightmare' ? 0.75 : 0.85);
+  S.stamina = clamp(S.stamina - std, 0, staminaMax());
+
+  if (S.cons >= 6){
+    const od = Math.abs(Math.min(0,S.hunger)) + Math.abs(Math.min(0,S.thirst));
+    S.overdraw = od;
+    const limit = S.diff === 'nightmare' ? 400 : 200;
+    if (od >= limit){ die('透支到达极限，你的身体像被抽空的沙袋。'); return; }
+    if (od > 0 && S.diff !== 'nightmare') S.sanity = clamp(S.sanity - 0.5, 0, 100);
+  } else {
+    let dmg = 0;
+    if (S.hunger <= 0) dmg += 5;
+    if (S.thirst <= 0) dmg += 8;
+    if (dmg > 0 && S.hp > 0){
+      say(`<span class="warn">身体在报警：${S.hunger<=0?'饥饿':'口渴'}正在侵蚀生命（-${dmg}）</span>`);
+      applyDamage(dmg, '饥饿/口渴');
+    }
+    // 昏厥事件
+    if ((S.hunger <= 0 || S.thirst <= 0) && !S.dead && chance(S.diff === 'nightmare' ? 0.6 : 0.4)){
+      const lost = Math.min(Math.floor(S.coins * (0.1 + Math.random()*0.2)), 500);
+      S.coins -= lost;
+      advanceTime();
+      say(`<span class="warn">你眼前一黑，再睁眼时太阳已经偏西。口袋里散了一些贝壳（-${lost} 币）。</span>`);
+    }
+  }
+  if (S.sanity <= 0) applyDamage(3, '精神崩溃');
+  S.hp = Math.min(S.hp, hpMax());
+  if (S.hp <= 0) handleDeath();
+}
+
+function handleDeath(){
+  if (S.god){ S.hp = hpMax(); say('<span class="good">【无敌】你被拽了回来。</span>'); return; }
+  const wildMax = S.cons >= 4 ? (S.diff === 'hard' || S.diff === 'nightmare' ? 2 : 1) : 0;
+  if (S.flags.wildUsed < wildMax){
+    S.flags.wildUsed++;
+    S.hp = 1;
+    say('<span class="good">【野性直觉】触发——把你从死亡边缘拽了回来。</span>');
+    return;
+  }
+  die('你的意识像退潮一样缓慢离开身体。');
+}
+
+function die(msg){
+  if (S.god){ S.hp = hpMax(); say('<span class="good">【无敌】你被拽了回来。</span>'); return; }
+  S.dead = true;
+  title('— 你死了 —');
+  say(msg, 'bad');
+  say(`你坚持了 ${S.day} 天，达到 ${S.cons} 命。`, 'sys');
+  showGameOver();
+}
+
+/* ---------- 结算 / 无尽 ---------- */
+function showGameOver(){
+  choicesEl.innerHTML = '';
+  const btnR = document.createElement('button');
+  btnR.className = 'opt';
+  btnR.innerHTML = '<span class="key">R</span><span class="txt">重新开始</span>';
+  btnR.onclick = () => { localStorage.removeItem('island_v4'); location.reload(); };
+  choicesEl.appendChild(btnR);
+  const btnE = document.createElement('button');
+  btnE.className = 'opt';
+  btnE.innerHTML = '<span class="key">E</span><span class="txt">无尽模式（难度递增）</span>';
+  btnE.onclick = startEndless;
+  choicesEl.appendChild(btnE);
+}
+
+function startEndless(){
+  if (S.endless) return;
+  S.dead = false;
+  S.endless = true;
+  S.hp = hpMax(); S.hunger = 80; S.thirst = 80;
+  S.stamina = staminaMax(); S.sanity = 80;
+  S.flags.raft = false;
+  S.day++; S.phase = 0; S.flags.checkedDay = 0;
+  say('<span class="em">你转身回到荒岛。无尽模式开启。</span>');
+  renderHUD(); showChoices(buildChoices());
+}
+
+/* ---------- 主循环 ---------- */
+function step(){
+  if (S.dead) return;
+  advanceTime();
+  applySurvival();
+  if (S.dead) return;
+  renderHUD();
+  showChoices(buildChoices());
+  saveGame();
+  if (PHASES[S.phase] === '深夜') say('<span class="sys">夜深了，海风带着咸味穿过你的骨头。</span>');
+}
+
+/* ---------- 探索：长按目标勾选 ---------- */
+let exploreTargets = {water:false, food:false, res:false, event:false, clue:false};
+let exploreTargetsUnlocked = false;
+
+function targetLocked(){
+  if (S.day <= 3) return true;
+  return false;
+}
+
+function openExplorePanel(){
+  if (targetLocked()){
+    say('你还没学会有目的地搜寻。', 'sys');
+    return;
+  }
+  $('explore-panel').style.display = 'flex';
+  renderTargetChips();
+}
+
+function renderTargetChips(){
+  const el = $('target-chips');
+  el.innerHTML = '';
+  const targets = [
+    {key:'water', label:'🔍 找水源', minDay:4},
+    {key:'food',  label:'🍖 找食物', minDay:4},
+    {key:'res',   label:'🪵 找资源', minDay:6},
+    {key:'event', label:'❓ 找事件', minDay:8},
+    {key:'clue',  label:'🧩 找线索', minDay:10}
+  ];
+  let extraCost = 0;
+  targets.forEach(t => {
+    const chip = document.createElement('div');
+    const locked = S.day < t.minDay;
+    chip.className = 'target-chip' + (exploreTargets[t.key] ? ' on' : '') + (locked ? ' disabled' : '');
+    chip.textContent = t.label + (locked ? ` (第${t.minDay}天解锁)` : '');
+    if (!locked){
+      chip.onclick = () => {
+        exploreTargets[t.key] = !exploreTargets[t.key];
+        renderTargetChips();
+      };
+    }
+    el.appendChild(chip);
+    if (exploreTargets[t.key]) extraCost += (t.key === 'clue' ? 3 : 2);
+  });
+  const need = 8 + extraCost;
+  const btn = $('start-explore-btn');
+  btn.textContent = `开始搜寻（体力 -${need}）`;
+  btn.disabled = S.stamina < need;
+}
+
+$('cancel-explore-btn').onclick = () => {
+  $('explore-panel').style.display = 'none';
+};
+
+$('start-explore-btn').onclick = () => {
+  $('explore-panel').style.display = 'none';
+  doExplore(exploreTargets);
+};
+
+function doExplore(targets){
+  let extraCost = 0;
+  if (targets.water) extraCost += 2;
+  if (targets.food) extraCost += 2;
+  if (targets.res) extraCost += 2;
+  if (targets.event) extraCost += 2;
+  if (targets.clue) extraCost += 3;
+  const cost = 8 + extraCost;
+  if (S.stamina < cost){ say('体力不够。', 'warn'); return; }
+  S.stamina -= cost;
+  S.flags.explored++;
+  const r = REGIONS[S.region];
+
+  say(rnd([
+    `你沿着${S.region}走了很远，${r.desc}`,
+    `风把${S.region}的气味送过来。${r.desc}`,
+    `你踩着${S.region}的地面，每一步都留下痕迹。${r.desc}`
+  ]));
+
+  for (const [name, def] of Object.entries(REGIONS)){
+    if (def.unlock === S.flags.explored) say(`<span class="good">你发现了一条通往【${name}】的路。</span>`);
+  }
+
+  // 资源
+  let resGain = Math.round((1 + Math.random()*2) * gatherBonus());
+  if (targets.res) resGain = Math.round(resGain * 1.5);
+  const res = rnd(r.res.filter(x=>x!=='card'));
+  if (res && res !== 'water'){
+    const canFit = checkBagFit(res, resGain);
+    if (canFit < resGain) say(`<span class="warn">背包放不下全部 ${resGain} 份 ${resName(res)}，只装下了 ${canFit} 份。</span>`);
+    if (canFit > 0){ S.inv[res] = (S.inv[res]||0) + canFit; say(`带回了 ${canFit} 份 ${resName(res)}。`, 'good'); }
+    resGain = canFit;
+  }
+
+  // 找水
+  if (targets.water){
+    if (S.flags.purifier){ S.inv.water += 2; S.thirst = clamp(S.thirst+25,0,100); say('净水器给了你两壶清水。', 'good'); }
+    else if (chance(0.65)){ S.inv.water += 1; S.thirst = clamp(S.thirst+15,0,100); say('你找到了一处淡水坑。', 'good'); }
+    else say('没有找到水源。', 'warn');
+  }
+
+  // 找食物
+  if (targets.food){
+    if (chance(0.55)){
+      const f = rnd(['coconut','berry','meat']);
+      if (checkBagFit(f,1) >= 1){ S.inv[f] = (S.inv[f]||0) + 1; say(`你找到了 1 份 ${resName(f)}。`, 'good'); }
+      else say('找到了食物但背包放不下。', 'warn');
+    } else say('没有找到吃的。', 'warn');
+  }
+
+  // 找事件
+  const eventP = targets.event ? 0.20 : 0.05;
+  if (chance(eventP)) tryEvent();
+
+  // 找线索
+  if (targets.clue || chance(0.05)){
+    if (S.day >= 10){
+      tryClue();
+    }
+  }
+
+  // 币
+  const coin = Math.round((30 + Math.random()*60) * coinBonus());
+  S.coins += coin;
+  say(`<span class="sys">探索收益：+${coin} 荒岛币</span>`);
+
+  // 危险
+  if (chance(getDanger(S.region))){
+    const dmg = 5 + Math.floor(Math.random()*10);
+    say(`<span class="bad">${rnd(['一条毒蛇从岩缝里弹出来咬住你的小腿。','你踩空了，摔进一个浅坑。','潮湿的藤蔓缠住你的脚踝。'])} 受伤 -${dmg}</span>`);
+    applyDamage(dmg, '探索意外');
+    // 冒险遗失
+    if (chance(0.3) && S.coins > 100){
+      const lost = Math.min(Math.floor(S.coins * 0.15), 300);
+      S.coins -= lost;
+      say(`<span class="warn">摔倒时贝壳散了一地，捡回来一些（-${lost} 币）。</span>`);
+    }
+  }
+
+  // 命座核心
+  const core = CORE_LOCATIONS[S.region];
+  if (core && !S.cores.includes(core.id)){
+    let p = 0.15;
+    if (S.clues.includes(core.id)) p = 0.4;
+    if (chance(p)){
+      S.cores.push(core.id);
+      say(`<span class="em">你发现了【${core.name}】！</span>`, 'good');
+    }
+  }
+}
+
+function checkBagFit(key, amount){
+  const W = {wood:2, stone:3, ore:4, coconut:2, berry:1, meat:2, water:2, card:0};
+  const unit = W[key] || 1;
+  const free = S.bagCap - bagWeight();
+  if (unit === 0) return amount;
+  return Math.min(amount, Math.floor(free / unit));
+}
+
+/* ---------- 事件 ---------- */
+function tryEvent(){
+  const events = [
+    {cond: () => S.flags.explored >= 6, p: 0.4, fn: merchantEvent},
+    {cond: () => true, p: 0.3, fn: () => say('<span class="narr">你看到远处有什么在闪，走近却什么都没有。</span>', 'narr')},
+    {cond: () => true, p: 0.3, fn: () => say('<span class="narr">一只海鸟落在你面前，叫了两声，又飞走了。</span>', 'narr')}
+  ];
+  const evs = events.filter(e => e.cond());
+  const totalP = evs.reduce((a,e) => a + e.p, 0);
+  let r = Math.random() * totalP;
+  for (const e of evs){
+    r -= e.p;
+    if (r <= 0){ e.fn(); return; }
+  }
+}
+
+function tryClue(){
+  const unfound = Object.entries(CORE_LOCATIONS).filter(([region, c]) => !S.cores.includes(c.id) && !S.clues.includes(c.id));
+  if (unfound.length === 0) return;
+  if (chance(0.15)){
+    const [region, core] = rnd(unfound);
+    S.clues.push(core.id);
+    say(`<span class="em">你在${S.region}的角落里找到一条模糊的线索：${region}方向似乎有什么在发光。</span>`, 'good');
+  }
+}
+
+/* ---------- 商人 ---------- */
+function merchantEvent(){
+  const shopCoin = 600 + Math.round(Math.random()*600);
+  const shopFee = Math.round(shopCoin * D().shop * (0.8 + Math.random()*0.4));
+  say('<span class="em">—— 神秘商人出现 ——</span>');
+  say('一个裹着破布的人从礁石后面走出来，摊开一只旧布袋：「用贝壳换点什么吧。」', 'narr');
+  choicesEl.innerHTML = '';
+  const offers = [];
+  // 随机卡牌碎片
+  const randCardCost = Math.round(1000 * D().shop * (0.6 + Math.random()*0.8));
+  offers.push({label:'随机卡牌碎片（1个）', cost:randCardCost, act: () => {
+    const cardId = rnd(Object.keys(CARD_DEFS));
+    if (!hasCard(cardId)){ S.cards.push({id:cardId, star:1}); say(`<span class="em">获得卡牌【${CARD_DEFS[cardId].name}】。</span>`, 'good'); }
+    else { const c = S.cards.find(x=>x.id===cardId); c.star++; say(`<span class="em">【${CARD_DEFS[cardId].name}】升星 → ${c.star}星</span>`, 'good'); }
+    S.flags.shopBought++;
+  }});
+  // 复活币（普通以上）
+  if (S.diff !== 'novice' && S.diff !== 'easy' && S.flags.shopBought < 1){
+    const reviveCost = Math.round(1500 * D().shop);
+    offers.push({label:'复活币（每局限1次）', cost:reviveCost, act: () => {
+      S.flags.revive = (S.flags.revive || 0) + 1;
+      say('<span class="em">你把复活币塞进口袋。</span>', 'good');
+      S.flags.shopBought++;
+    }});
+  }
+  // 极贵应急
+  if (S.thirst < 30 && S.inv.water === 0){
+    offers.push({label:'淡水 ×1（极贵）', cost: Math.round(600 * D().shop), act: () => { S.inv.water = (S.inv.water||0) + 1; say('你花大价钱买了 1 壶水。', 'warn'); S.flags.shopBought++; }});
+  }
+  if (S.hunger < 30 && (S.inv.coconut + S.inv.berry + S.inv.meat) === 0){
+    offers.push({label:'食物 ×1（极贵）', cost: Math.round(700 * D().shop), act: () => { S.inv.coconut = (S.inv.coconut||0) + 1; say('你花大价钱买了 1 份食物。', 'warn'); S.flags.shopBought++; }});
+  }
+  offers.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="txt">${o.label}</span><span class="cost">${o.cost}币</span>`;
+    btn.onclick = () => {
+      if (S.coins < o.cost){ say('币不够。', 'warn'); return; }
+      S.coins -= o.cost;
+      o.act();
+      renderHUD();
+      choicesEl.innerHTML = '';
+      showChoices(buildChoices());
+    };
+    choicesEl.appendChild(btn);
+  });
+  const btnLeave = document.createElement('button');
+  btnLeave.className = 'opt';
+  btnLeave.innerHTML = '<span class="txt">离开（商人会在下个时段消失）</span>';
+  btnLeave.onclick = () => {
+    choicesEl.innerHTML = '';
+    showChoices(buildChoices());
+  };
+  choicesEl.appendChild(btnLeave);
+  // 不推进时间，让玩家可以交易后再行动
+}
+
+/* ---------- 选项构建 ---------- */
+function buildChoices(){
+  const c = [];
+  // 探索（长按目标）
+  c.push({key:'A', text:`探索${S.region}（长按选目标）`, cost:'体力-8', act:exploreBtn, exploreBtn:true});
+  c.push({key:'B', text:'采集资源', cost:'体力-5', act:gather});
+  if (S.inv.water > 0){
+    c.push({key:'C', text:`喝水（库存 ${S.inv.water}）`, cost:'饮水+35', act:drink});
+  } else {
+    c.push({key:'C', text:S.flags.purifier ? '从净水器接水' : '寻找水源', cost:S.flags.purifier ? '免费' : '1时段', act:findWater});
+  }
+  const foodTotal = S.inv.coconut + S.inv.berry + S.inv.meat;
+  if (foodTotal > 0){
+    c.push({key:'D', text:`进食（库存 ${foodTotal}）`, cost:'饥饿+25', act:eat});
+  } else {
+    c.push({key:'D', text:'觅食', cost:'体力-6', act:forage});
+  }
+  c.push({key:'E', text:'休息 / 睡觉', cost:'恢复体力', act:rest});
+  c.push({key:'F', text:'坐一会儿', cost:'精神+3', act:sit, instant:true});
+
+  const craftable = getCraftable();
+  if (craftable.length > 0){
+    const item = craftable[0];
+    c.push({key:'G', text:`${item.isBuilding?'建造':'制作'}：${item.name}`, cost:item.costText, act:() => craft(item.id)});
+  }
+
+  if (S.flags.raft && !S.endless){
+    c.push({key:'H', text:'出海离开（通关）', cost:'结束本局', act:endGame});
+  }
+
+  // 命座
+  const nextCost = CON_COST[S.cons];
+  const needCore = needCoreForNext();
+  if (S.cons < 6){
+    if (needCore){
+      const hasCore = S.cores.includes(needCore.id);
+      if (hasCore && S.coins >= nextCost){
+        c.push({key:'I', text:`激活命座核心 → ${CON_NAMES[S.cons+1]}`, cost:`${nextCost}币 + 核心`, act:upgradeCon});
+      } else if (hasCore){
+        c.push({key:'I', text:`激活核心还需 ${Math.ceil(nextCost - S.coins)} 币`, cost:'查看', act:() => say(`需要 ${nextCost} 荒岛币，你还差 ${Math.ceil(nextCost - S.coins)}。`, 'sys'), instant:true});
+      } else {
+        c.push({key:'I', text:`需先找到【${needCore.name}】`, cost:`${nextCost}币`, act:() => say(`下一命需先找到【${needCore.name}】，再花 ${nextCost} 币激活。`, 'sys'), instant:true});
+      }
+    } else if (S.coins >= nextCost){
+      c.push({key:'I', text:`突破命座 → ${CON_NAMES[S.cons+1]}`, cost:`${nextCost}币`, act:upgradeCon, instant:true});
+    } else {
+      c.push({key:'I', text:`命座还差 ${Math.ceil(nextCost - S.coins)} 币`, cost:'查看', act:() => say(`需要 ${nextCost} 币。`, 'sys'), instant:true});
+    }
+  }
+
+  // 签到
+  if (S.flags.checkedDay === 0){
+    const last = S.flags.lastCheckinDay || 0;
+    const missed = Math.max(1, S.day - last);
+    const perDay = Math.round(300 * coinBonus());
+    const label = missed > 1 ? `每日签到（补签 ${missed-1} 天）` : '每日签到';
+    c.push({key:'J', text:label, cost:`+${missed*perDay}币`, act:checkin, instant:true});
+  }
+
+  c.push({key:'K', text:'查看背包与状态', cost:'', act:showBag, instant:true});
+  c.push({key:'L', text:`前往相邻区域`, cost:'', act:()=>showMovePanel()});
+
+  return c.slice(0, 12);
+}
+
+function exploreBtn(){
+  // 短按探索（默认），长按打开目标面板
+  doExplore({water:false, food:false, res:false, event:false, clue:false});
+}
+
+function needCoreForNext(){
+  const rule = D().coreRule;
+  if (rule === 'none') return null;
+  if (rule === 'late' && S.cons < 3) return null;
+  // 返回下一个命座对应的核心
+  const nextIdx = S.cons; // 0-5 对应 1-6 命
+  if (nextIdx >= 5) return {id:'core5', name:'五核合成'}; // 6 命需全部
+  const regionList = ['海滩','丛林','山地','废墟','洞穴'];
+  const region = regionList[nextIdx];
+  return CORE_LOCATIONS[region];
+}
+
+/* ---------- 选项渲染（长按支持） ---------- */
+function showChoices(list){
+  choicesEl.innerHTML = '';
+  list.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="key">${o.key}</span><span class="txt">${o.text}</span>${o.cost?`<span class="cost">${o.cost}</span>`:''}`;
+    if (o.exploreBtn){
+      let pressTimer = null, longPressed = false;
+      const down = (e) => {
+        e.preventDefault();
+        longPressed = false;
+        pressTimer = setTimeout(() => { longPressed = true; openExplorePanel(); }, 500);
+      };
+      const up = () => {
+        clearTimeout(pressTimer);
+        if (!longPressed && !S.dead){ exploreBtn(); step(); }
+      };
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', () => clearTimeout(pressTimer));
+      btn.addEventListener('touchstart', down, {passive:false});
+      btn.addEventListener('touchend', up);
+    } else {
+      btn.onclick = () => {
+        o.act();
+        if (S.dead) return;
+        if (o.instant){ renderHUD(); showChoices(buildChoices()); saveGame(); }
+        else step();
+      };
+    }
+    choicesEl.appendChild(btn);
+  });
+}
+
+function showMovePanel(){
+  const nexts = LINKS[S.region] || [];
+  say(`<span class="sys">可前往：${nexts.join('、')}</span>`);
+  choicesEl.innerHTML = '';
+  nexts.forEach(name => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="txt">前往 ${name}</span>`;
+    btn.onclick = () => {
+      choicesEl.innerHTML = '';
+      moveTo(name);
+      step();
+    };
+    choicesEl.appendChild(btn);
+  });
+  const btnBack = document.createElement('button');
+  btnBack.className = 'opt';
+  btnBack.innerHTML = '<span class="txt">留在原地</span>';
+  btnBack.onclick = () => { choicesEl.innerHTML = ''; showChoices(buildChoices()); };
+  choicesEl.appendChild(btnBack);
+}
+
+function moveTo(name){
+  if (!REGIONS[name]) return;
+  if (S.flags.explored < REGIONS[name].unlock){
+    say(`你还不知道通往【${name}】的路。`, 'warn');
+    return;
+  }
+  const cost = S.cons >= 2 ? 0 : 6;
+  if (S.stamina < cost){ say('体力不够。', 'warn'); return; }
+  S.stamina -= cost;
+  S.region = name;
+  S.stayDays = 0;
+  say(`你穿过灌木，来到了【${name}】。${REGIONS[name].desc}`, 'narr');
+  if (chance(0.3)){
+    say('路上你遇到了一些麻烦…', 'warn');
+    applyDamage(3 + Math.floor(Math.random()*5), '路途意外');
+  }
+}
+
+/* ---------- 动作 ---------- */
+function gather(){
+  if (S.stamina < 5){ say('体力不支。', 'warn'); return; }
+  S.stamina -= 5;
+  const r = REGIONS[S.region];
+  const res = rnd(r.res.filter(x=>x!=='card'));
+  let gain = Math.round((1 + Math.random()*2) * gatherBonus());
+  if (S.cons >= 1 && chance(S.diff === 'nightmare' ? 0.4 : 0.2)){ gain += 1; say('<span class="good">【拾荒者】额外摸到了一份。</span>'); }
+  const fit = checkBagFit(res, gain);
+  if (fit < gain) say(`<span class="warn">背包放不下全部，只装下了 ${fit} 份。</span>`);
+  if (fit > 0){ S.inv[res] = (S.inv[res]||0) + fit; say(`带回了 ${fit} 份 ${resName(res)}。`, 'good'); }
+}
+
+function drink(){
+  if (S.inv.water <= 0){ say('水壶是空的。', 'warn'); return; }
+  S.inv.water--;
+  let gain = 35;
+  if (S.flags.purifier) gain += 10;
+  S.thirst = clamp(S.thirst + gain, 0, 100);
+  S.hp = Math.min(S.hp + 3, hpMax());
+  say(`你喝下一大口，凉意顺着喉咙滑下去。饮水 +${gain}`, 'good');
+}
+
+function findWater(){
+  if (S.flags.purifier){
+    S.inv.water += 2;
+    S.thirst = clamp(S.thirst + 25, 0, 100);
+    say('净水器运转着，你接了满满两壶清水。', 'good');
+    return;
+  }
+  if (S.stamina < 6){ say('你走不动了。', 'warn'); return; }
+  S.stamina -= 6;
+  if (chance(0.65)){ S.inv.water += 1; S.thirst = clamp(S.thirst + 15, 0, 100); say('你找到了一处淡水坑。', 'good'); }
+  else { S.thirst = clamp(S.thirst - 5, 0, 100); say('只找到咸涩的潮水。', 'warn'); }
+}
+
+function eat(){
+  const food = ['coconut','berry','meat'].find(f => S.inv[f] > 0);
+  if (!food){ say('没有吃的。', 'warn'); return; }
+  S.inv[food]--;
+  let gain = 25;
+  if (S.cons >= 5) gain *= (S.diff === 'nightmare' ? 1.8 : 1.3);
+  S.hunger = clamp(S.hunger + gain, 0, 100);
+  S.hp = Math.min(S.hp + 4, hpMax());
+  say(`你吃了 ${resName(food)}。饥饿 +${Math.round(gain)}`, 'good');
+}
+
+function forage(){
+  if (S.stamina < 6){ say('你饿得发晕。', 'warn'); return; }
+  S.stamina -= 6;
+  if (chance(0.55)){
+    const f = rnd(['coconut','berry','meat']);
+    if (checkBagFit(f,1) >= 1){ S.inv[f] = (S.inv[f]||0) + 1; say(`你找到了 1 份 ${resName(f)}。`, 'good'); }
+    else say('找到了但背包满。', 'warn');
+  } else say('翻遍了灌木丛，什么都没有。', 'warn');
+}
+
+function rest(){
+  const campBonus = S.buildings.camp ? 1.5 : 1;
+  S.stamina = clamp(S.stamina + 45 * campBonus, 0, staminaMax());
+  S.sanity = clamp(S.sanity + 12, 0, 100);
+  S.hp = Math.min(S.hp + 6, hpMax());
+  if (S.phase === 3 && !S.flags.fire){
+    S.sanity = clamp(S.sanity - 12, 0, 100);
+    say('你在黑暗里蜷缩着，风声像有人在低语。', 'warn');
+  } else {
+    say(rnd(['你靠着树干闭了一会儿眼。', '你躺下来，让身体陷进沙子里。', '你小睡了一会儿，梦里全是干净的淡水。']), 'good');
+  }
+  tryMemory('sleep');
+  advanceTime();
+  applySurvival();
+}
+
+function sit(){
+  S.sanity = clamp(S.sanity + 3, 0, 100);
+  say(rnd(['你坐下来，膝盖陷进沙子里。', '你靠着石头，让背贴住那块粗糙的凉。', '你坐在篝火边，看火苗把空气烤得微微扭曲。']), 'narr');
+  tryMemory('sit');
+}
+
+function tryMemory(scene){
+  if (S.flags.lastMemoryDay === S.day) return;
+  if (!chance(0.6)) return;
+  const pool = MEMORIES.filter(m => !S.memories.includes(m.id) && S.day >= m.minDay && m.scene === scene);
+  if (!pool.length) return;
+  const m = rnd(pool);
+  S.memories.push(m.id);
+  S.flags.lastMemoryDay = S.day;
+  say(rnd(['海风停了一会儿。', '火光晃了晃，影子在沙地上拉长又缩短。', '远处有船笛声，也可能是你的错觉。']), 'narr');
+  say(`<span class="em">${m.text}</span>`, 'narr');
+}
+
+function getCraftable(){
+  const list = [];
+  const addIf = (id, name, cost, isBuilding) => {
+    const ok = Object.entries(cost).every(([k,v]) => (S.inv[k]||0) >= v);
+    if (ok) list.push({id, name, costText: Object.entries(cost).map(([k,v])=>`${resName(k)}${v}`).join(' '), isBuilding});
+  };
+  if (!S.flags.fire) addIf('fire', '篝火', {wood:5, stone:2});
+  if (!S.flags.axe) addIf('axe', '石斧', {wood:2, stone:3});
+  for (const [id, b] of Object.entries(BUILDINGS)){
+    if (!S.buildings[id]) addIf(id, b.name, b.cost, true);
+  }
+  if (!S.flags.raft && !S.endless && (S.inv.wood||0) >= 20) list.push({id:'raft', name:'木筏', costText:'木20'});
+  // 建筑升级
+  for (const [id, b] of Object.entries(BUILDINGS)){
+    const lv = S.buildings[id];
+    if (lv && lv < 3 && b.upgrade && b.upgrade[lv-1]){
+      const cost = b.upgrade[lv-1];
+      const ok = Object.entries(cost).every(([k,v]) => k === 'coins' ? S.coins >= v : (S.inv[k]||0) >= v);
+      if (ok) list.push({id:'upgrade_'+id, name:b.name+'升级 Lv'+(lv+1), costText: Object.entries(cost).map(([k,v])=> k==='coins'?`${v}币`:`${resName(k)}${v}`).join(' '), isUpgrade:true, buildingId:id});
+    }
+  }
+  return list;
+}
+
+function craft(id){
+  if (id === 'fire'){
+    for (const [k,v] of Object.entries({wood:5,stone:2})) S.inv[k] -= v;
+    S.flags.fire = true;
+    say('你把石头围成一圈，火苗舔上木头的那一刻，黑暗退开了几步。', 'good');
+    return;
+  }
+  if (id === 'axe'){
+    for (const [k,v] of Object.entries({wood:2,stone:3})) S.inv[k] -= v;
+    S.flags.axe = true;
+    say('你用藤蔓把石块绑在木棍上。采集效率提升。', 'good');
+    return;
+  }
+  if (id === 'raft'){
+    S.inv.wood -= 20;
+    S.flags.raft = true;
+    say('你扎好了木筏。可以「出海离开」了。', 'good');
+    return;
+  }
+  if (id.startsWith('upgrade_')){
+    const bid = id.replace('upgrade_', '');
+    const b = BUILDINGS[bid];
+    const lv = S.buildings[bid];
+    const cost = b.upgrade[lv-1];
+    for (const [k,v] of Object.entries(cost)){
+      if (k === 'coins') S.coins -= v;
+      else S.inv[k] = (S.inv[k]||0) - v;
+    }
+    S.buildings[bid] = lv + 1;
+    say(`${b.name} 升级到 Lv${lv+1}！`, 'good');
+    return;
+  }
+  if (BUILDINGS[id]){
+    const b = BUILDINGS[id];
+    for (const [k,v] of Object.entries(b.cost)) S.inv[k] = (S.inv[k]||0) - v;
+    S.buildings[id] = 1;
+    say(`你建好了【${b.name}】。${b.desc}`, 'good');
+    return;
+  }
+}
+
+function endGame(){
+  if (S.endless){ say('无尽模式中，大海不再带走你。', 'sys'); return; }
+  if (S.god){ say('<span class="good">【无敌】木筏被浪推回了沙滩。</span>'); return; }
+  if (W().noSea){ say('<span class="warn">风暴中不能出海。</span>', 'warn'); return; }
+  title('— 你离开了荒岛 —');
+  say(`第 ${S.day} 天，你推着木筏走进海里。`, 'good');
+  say(`最终命座：${S.cons} 命 · 卡牌：${S.cards.length} 张`, 'sys');
+  S.dead = true;
+  showGameOver();
+}
+
+function checkin(){
+  if (S.flags.checkedDay !== 0){ say('今天已经签到过了。', 'sys'); return; }
+  const last = S.flags.lastCheckinDay || 0;
+  const missed = Math.max(1, S.day - last);
+  const perDay = Math.round(300 * coinBonus());
+  const total = missed * perDay;
+  S.coins += total;
+  S.flags.lastCheckinDay = S.day;
+  S.flags.checkedDay = 1;
+  S.luck = Math.min(100, S.luck + 1);
+  if (missed > 1) say(`<span class="good">补签 ${missed-1} 天 + 今日：共 +${total} 荒岛币</span>`);
+  else say(`<span class="good">签到成功：+${total} 荒岛币</span>`);
+}
+
+function upgradeCon(){
+  const cost = CON_COST[S.cons];
+  if (S.coins < cost) return;
+  const needCore = needCoreForNext();
+  if (needCore){
+    if (needCore.id === 'core5'){
+      if (S.cores.length < 5){ say('需要集齐 5 个核心。', 'warn'); return; }
+      S.cores = [];
+    } else {
+      if (!S.cores.includes(needCore.id)){ say(`需要 ${needCore.name}。`, 'warn'); return; }
+      S.cores = S.cores.filter(c => c !== needCore.id);
+    }
+  }
+  S.coins -= cost;
+  S.cons++;
+  title(`✨ ${S.cons} 命 · ${CON_NAMES[S.cons]}`);
+  const desc = conPower() > 1 ? CON_STRONG[S.cons] : CON_DESC[S.cons];
+  say(desc, 'em');
+}
+
+function showBag(){
+  const inv = Object.entries(S.inv).filter(([k,v])=>v>0).map(([k,v])=>`${resName(k)}×${v}`).join('、') || '空空如也';
+  title('背包');
+  say(inv, 'sys');
+  say(`容量：${bagWeight()}/${S.bagCap}`, 'sys');
+  title('建筑');
+  const bl = Object.entries(S.buildings).filter(([k,v])=>v>0).map(([k,v])=>`${BUILDINGS[k].name} Lv${v}`).join('、');
+  say(bl || '还没有建筑。', bl?'good':'sys');
+  title('卡牌');
+  if (S.cards.length === 0) say('还没有卡牌。', 'sys');
+  else S.cards.forEach(c => say(`${CARD_DEFS[c.id].icon} 【${CARD_DEFS[c.id].name}】${c.star}星 — ${CARD_DEFS[c.id].desc}`, 'good'));
+  title('命座');
+  for (let i=1;i<=6;i++){
+    const on = S.cons >= i;
+    say(`${on?'✦':'✧'} ${i}命 ${CON_NAMES[i]}${on?'':'（未解锁）'}`, on?'good':'sys');
+  }
+  title('线索与核心');
+  say(`核心：${S.cores.length}/5 · 线索：${S.clues.length}`, 'sys');
+  if (S.endless) say(`无尽模式 · Lv.${Math.min(5,Math.floor((S.day-1)/7))+1}`, 'em');
+}
+
+/* ---------- 自由输入 ---------- */
+function parseIntent(t){
+  t = t.trim().toLowerCase();
+  if (!t) return null;
+  if (/导出记录|导出日志|export/.test(t)) return {id:'export'};
+  if (/导出存档|导出save/.test(t)) return {id:'exportsave'};
+  if (/导入存档|导入save/.test(t)) return {id:'importsave'};
+  if (/出海|离开|逃生|开船/.test(t)) return {id:'setoff'};
+  for (const name of Object.keys(REGIONS)){
+    if (t.includes(name)){
+      if (!LINKS[S.region] || !LINKS[S.region].includes(name)) return {id:'nolink', region:name};
+      if (S.flags.explored >= REGIONS[name].unlock) return {id:'move', region:name};
+      return {id:'locked', region:name, need:REGIONS[name].unlock};
+    }
+  }
+  if (/牧场/.test(t)) return {id:'build', building:'ranch'};
+  if (/菜园/.test(t)) return {id:'build', building:'garden'};
+  if (/陷阱/.test(t)) return {id:'build', building:'trap'};
+  if (/营地/.test(t)) return {id:'build', building:'camp'};
+  if (/签到/.test(t)) return {id:'checkin'};
+  if (/命座|升级|突破|觉醒/.test(t)) return {id:'upgrade'};
+  if (/制作|合成|造|做|生火|篝火|木筏|石斧|净水/.test(t)) return {id:'craft'};
+  if (/找水|水源|打水|取水|接水/.test(t)) return {id:'findwater'};
+  if (/喝|饮水|水/.test(t)) return {id:'drink'};
+  if (/吃|进食|食物|饿|果|肉/.test(t)) return {id:'eat'};
+  if (/睡|休息|歇|躺|恢复/.test(t)) return {id:'rest'};
+  if (/坐|发呆|歇会/.test(t)) return {id:'sit'};
+  if (/采集|收集|捡|采|砍|木|石头/.test(t)) return {id:'gather'};
+  if (/探索|搜索|看看|走|前往|去|探/.test(t)) return {id:'explore'};
+  if (/背包|物品|库存|状态|卡牌|看看卡/.test(t)) return {id:'bag'};
+  if (/打|攻击|战斗|杀|拼/.test(t)) return {id:'fight'};
+  if (/逃|跑|躲|撤/.test(t)) return {id:'flee'};
+  if (/丢弃|献祭|扔币|许愿/.test(t)){
+    const m = t.match(/(\d+)/);
+    return {id:'sacrifice', amount: m ? parseInt(m[1]) : 100};
+  }
+  if (/作弊|后台/.test(t)) return {id:'cheat'};
+  return {id:'unknown'};
+}
+
+function handleFreeInput(text){
+  if (S.dead) return;
+  const it = parseIntent(text);
+  if (!it) return;
+  say(`<span class="sys">> ${text}</span>`);
+  switch(it.id){
+    case 'export': exportLog('txt'); return;
+    case 'exportsave': exportSave(); return;
+    case 'importsave': $('save-import').click(); return;
+    case 'cheat': enterCheat(); return;
+    case 'setoff': endGame(); return;
+    case 'sacrifice': doSacrifice(it.amount); return;
+    case 'move': moveTo(it.region); break;
+    case 'nolink': say(`从${S.region}没有直接通往${it.region}的路。`, 'warn'); break;
+    case 'locked': say(`你还不知道通往【${it.region}】的路。`, 'warn'); break;
+    case 'build': {
+      const b = BUILDINGS[it.building];
+      if (S.buildings[it.building]){ say(`【${b.name}】已经建好了。`, 'sys'); break; }
+      const ok = Object.entries(b.cost).every(([k,v]) => (S.inv[k]||0) >= v);
+      if (!ok){ say('材料不够。', 'warn'); break; }
+      craft(it.building);
+      break;
+    }
+    case 'checkin': if (S.flags.checkedDay === 0) checkin(); else say('今天已经签到过了。', 'sys'); break;
+    case 'upgrade':
+      if (S.cons >= 6) say('你已经满命了。', 'good');
+      else if (S.coins >= CON_COST[S.cons]) upgradeCon();
+      else say(`还差 ${Math.ceil(CON_COST[S.cons]-S.coins)} 币。`, 'warn');
+      break;
+    case 'craft': {
+      const list = getCraftable();
+      if (list.length === 0) say('材料不够。', 'warn');
+      else craft(list[0].id);
+      break;
+    }
+    case 'findwater': findWater(); break;
+    case 'drink': drink(); break;
+    case 'eat': eat(); break;
+    case 'rest': rest(); break;
+    case 'sit': sit(); break;
+    case 'gather': gather(); break;
+    case 'explore': doExplore({water:false, food:false, res:false, event:false, clue:false}); break;
+    case 'bag': showBag(); break;
+    case 'fight': {
+      if (S.stamina < 10){ say('你没有力气挥拳。', 'warn'); break; }
+      S.stamina -= 10;
+      if (chance(0.5 + (S.flags.axe?0.2:0))){
+        if (checkBagFit('meat',1) >= 1){ S.inv.meat = (S.inv.meat||0) + 1; say('你打倒了它，获得 1 份肉。', 'good'); }
+        else say('打赢了但背包满了。', 'warn');
+      } else {
+        applyDamage(12, '野兽攻击');
+      }
+      break;
+    }
+    case 'flee': {
+      if (chance(0.7)) say('你转身就跑。', 'good');
+      else applyDamage(8, '逃跑摔伤');
+      break;
+    }
+    default:
+      say('这个动作似乎行不通。', 'sys');
+      say('<span class="sys">试试：喝水 / 吃东西 / 采集 / 探索 / 去丛林 / 建造牧场 / 签到 / 突破命座 / 丢弃 100 / 导出记录</span>');
+      break;
+  }
+  if (!S.dead) step();
+}
+
+/* ---------- 丢弃换幸运 ---------- */
+function doSacrifice(amount){
+  if (amount <= 0 || amount > S.coins){ say('你拿不出这么多。', 'warn'); return; }
+  const inRightPlace = S.region === '海滩' || S.flags.fire;
+  if (!inRightPlace){ say('这里似乎不合适。', 'warn'); return; }
+  S.coins -= amount;
+  let gain = Math.min(Math.floor(amount / 100) * 5, 15);
+  const dailyUsed = S.flags.sacrificeToday || 0;
+  const remaining = Math.max(0, 20 - dailyUsed);
+  gain = Math.min(gain, remaining);
+  S.luck = Math.min(100, S.luck + gain);
+  S.flags.sacrificeToday = dailyUsed + gain;
+  say('贝壳沉下去，海面平静得像什么都没发生。', 'narr');
+  renderHUD();
+}
+
+/* ---------- 日志导出 ---------- */
+function exportLog(format = 'txt'){
+  if (LOG.length === 0){ say('还没有活动记录。', 'sys'); return; }
+  const typeTag = {narr:'', sys:'[系统] ', good:'[好] ', warn:'[警告] ', bad:'[坏] ', title:'=== '};
+  let content = '';
+  if (format === 'txt'){
+    content = LOG.map(e => `[第${e.day}天 ${e.phase} · ${e.region}] ${typeTag[e.type]||''}${e.text}`).join('\n');
+  }
+  downloadFile(content, `荒岛求生_日志_第${S.day}天.${format}`);
+  say(`<span class="sys">日志已导出（${LOG.length} 条）。</span>`);
+}
+
+function downloadFile(content, filename){
+  const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ---------- 存档 ---------- */
+function saveGame(){
+  try { localStorage.setItem('island_v4', JSON.stringify(S)); } catch(e){}
+}
+
+function loadGame(){
+  try {
+    const data = localStorage.getItem('island_v4');
+    if (!data) return false;
+    const parsed = JSON.parse(data);
+    if (parsed.version !== VERSION) return false;
+    Object.assign(S, parsed);
+    return true;
+  } catch(e){ return false; }
+}
+
+function exportSave(){
+  downloadFile(JSON.stringify(S, null, 2), `荒岛求生_存档_第${S.day}天.json`);
+  say(`<span class="sys">存档已导出。</span>`);
+}
+
+/* ---------- 音乐 ---------- */
+const AUDIO_EXTS = ['mp3','ogg','wav','m4a','flac','aac','webm','opus'];
+const BGM = {
+  pools: {calm:[], night:[], danger:[], merchant:[], generic:[]},
+  active:'calm', idx:0, enabled:true, audio: new Audio()
+};
+BGM.audio.volume = 0.4;
+BGM.audio.addEventListener('ended', () => bgmNext());
+
+function bgmClassify(name){
+  const n = name.toLowerCase();
+  if (/night|夜|dark|moon/.test(n)) return 'night';
+  if (/danger|battle|boss|危险|战斗/.test(n)) return 'danger';
+  if (/merchant|shop|商|交易/.test(n)) return 'merchant';
+  if (/calm|day|日常|白天|theme|main/.test(n)) return 'calm';
+  return 'generic';
+}
+
+function bgmLoad(files){
+  BGM.pools = {calm:[], night:[], danger:[], merchant:[], generic:[]};
+  let n = 0;
+  for (const f of files){
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (!AUDIO_EXTS.includes(ext)) continue;
+    BGM.pools[bgmClassify(f.name)].push(URL.createObjectURL(f));
+    n++;
+  }
+  return n;
+}
+
+function bgmList(){
+  return BGM.pools[BGM.active].length ? BGM.pools[BGM.active] :
+    (BGM.pools.generic.length ? BGM.pools.generic :
+     [...BGM.pools.calm, ...BGM.pools.night, ...BGM.pools.danger, ...BGM.pools.merchant, ...BGM.pools.generic]);
+}
+
+function bgmPlay(){
+  if (!BGM.enabled) return;
+  const list = bgmList();
+  if (!list.length) return;
+  BGM.audio.src = list[BGM.idx % list.length];
+  BGM.audio.play().catch(()=>{});
+}
+
+function bgmNext(){
+  const list = bgmList();
+  if (!list.length) return;
+  BGM.idx = (BGM.idx + 1) % list.length;
+  bgmPlay();
+}
+
+function bgmSwitch(name){
+  if (name === BGM.active || !BGM.pools[name] || !BGM.pools[name].length) return;
+  BGM.active = name;
+  BGM.idx = 0;
+  if (BGM.audio.src) bgmPlay();
+}
+
+function bgmUpdate(){
+  if (S.dead){ BGM.audio.pause(); return; }
+  if (S.hp < 30 || S.sanity < 25) bgmSwitch('danger');
+  else if (PHASES[S.phase] === '深夜') bgmSwitch('night');
+  else bgmSwitch('calm');
+}
+
+$('btn-bgm').onclick = () => $('bgm-picker').click();
+$('bgm-picker').onchange = (e) => {
+  const n = bgmLoad(e.target.files);
+  if (n > 0){ say(`<span class="good">已加载 ${n} 首音乐。</span>`); bgmPlay(); }
+  else say('没有找到可播放的音频。', 'warn');
+};
+
+/* ---------- 作弊 ---------- */
+let emptyClicks = 0, emptyTimer = null;
+function triggerCheatAttempt(){
+  emptyClicks++;
+  clearTimeout(emptyTimer);
+  emptyTimer = setTimeout(()=>{ emptyClicks = 0; }, 2500);
+  if (emptyClicks >= 10){ emptyClicks = 0; clearTimeout(emptyTimer); enterCheat(); }
+}
+
+function enterCheat(){
+  S.cheat = !S.cheat;
+  if (!S.cheat){ say('作弊模式已关闭。', 'sys'); showChoices(buildChoices()); return; }
+  title('⚙ 后台模式已激活');
+  say('命令：coins 99999 / cons 6 / hp 100 / hunger 100 / thirst 100 / stamina 100 / sanity 100 / day 30 / explore 20 / card bottle / god / luck 80 / off', 'sys');
+  showCheatPanel();
+}
+
+function showCheatPanel(){
+  choicesEl.innerHTML = '';
+  const cmds = [
+    {label:'💰 +10000 币', act:()=>{ S.coins += 10000; }},
+    {label:'✨ 直接满命', act:()=>{ S.cons = 6; }},
+    {label:'❤️ 状态全满', act:()=>{ S.hp=hpMax(); S.hunger=100; S.thirst=100; S.stamina=staminaMax(); S.sanity=100; }},
+    {label:'🛡️ 无敌：' + (S.god?'开':'关'), act:()=>{ S.god = !S.god; }},
+    {label:'🗓️ +10 天', act:()=>{ S.day+=10; }},
+    {label:'🗺️ 解锁全区域', act:()=>{ S.flags.explored=20; }},
+    {label:'🃏 集齐卡牌', act:()=>{ Object.keys(CARD_DEFS).forEach(id=>{ if(!hasCard(id)) S.cards.push({id,star:5}); }); }},
+    {label:'🚪 退出作弊', act:()=>{ S.cheat=false; showChoices(buildChoices()); }}
+  ];
+  cmds.forEach(c=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="txt">${c.label}</span>`;
+    btn.onclick = () => { c.act(); renderHUD(); if (S.cheat && !c.label.includes('退出')) showCheatPanel(); };
+    choicesEl.appendChild(btn);
+  });
+}
+
+function handleCheatInput(text){
+  const parts = text.trim().split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  const arg = parts[1];
+  const num = v => { const n = parseInt(v); return isNaN(n) ? 0 : n; };
+  switch(cmd){
+    case 'coins': S.coins = num(arg); break;
+    case 'cons': S.cons = clamp(num(arg), 0, 6); break;
+    case 'hp': S.hp = clamp(num(arg), 0, hpMax()); break;
+    case 'hunger': S.hunger = num(arg); break;
+    case 'thirst': S.thirst = num(arg); break;
+    case 'stamina': S.stamina = num(arg); break;
+    case 'sanity': S.sanity = num(arg); break;
+    case 'day': S.day = Math.max(1, num(arg)); break;
+    case 'explore': S.flags.explored = Math.max(0, num(arg)); break;
+    case 'luck': S.luck = clamp(num(arg), 0, 100); break;
+    case 'card': if (CARD_DEFS[arg] && !hasCard(arg)) S.cards.push({id:arg, star:1}); break;
+    case 'god': S.god = !S.god; break;
+    case 'off': S.cheat = false; showChoices(buildChoices()); return;
+    case 'diff': if (DIFF[arg]){ S.diff = arg; say(`难度已切换为 ${DIFF[arg].name}，当前数值不变。`, 'sys'); } break;
+    default:
+      say('未知命令。', 'sys'); return;
+  }
+  renderHUD();
+  say(`<span class="sys">已执行：${text}</span>`);
+}
+
+/* ---------- 菜单 ---------- */
+$('btn-menu').onclick = () => {
+  choicesEl.innerHTML = '';
+  const items = [
+    {label:'💾 导出存档', act: exportSave},
+    {label:'📂 导入存档', act: () => $('save-import').click()},
+    {label:'📝 导出日志', act: () => exportLog('txt')},
+    {label:'🎵 音乐：' + (BGM.enabled ? '开' : '关'), act: () => { BGM.enabled = !BGM.enabled; BGM.audio.muted = !BGM.enabled; }},
+    {label:'⏭ 下一首', act: bgmNext},
+    {label:'🚪 返回游戏', act: () => showChoices(buildChoices())}
+  ];
+  items.forEach(it => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="txt">${it.label}</span>`;
+    btn.onclick = () => {
+      it.act();
+      if (it.label.includes('返回')){ showChoices(buildChoices()); }
+      else { choicesEl.innerHTML = ''; $('btn-menu').click(); }
+    };
+    choicesEl.appendChild(btn);
+  });
+};
+
+$('save-import').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.version !== VERSION){ say('存档版本不匹配。', 'warn'); return; }
+      Object.assign(S, data);
+      renderHUD();
+      showChoices(buildChoices());
+      say('<span class="good">存档已读取。</span>');
+    } catch(err){ say('存档文件无效。', 'warn'); }
+  };
+  reader.readAsText(file);
+};
+
+/* ---------- 输入绑定 ---------- */
+$('send').onclick = () => {
+  const v = $('cmd').value.trim();
+  if (!v){ if (!S.cheat) triggerCheatAttempt(); return; }
+  $('cmd').value = '';
+  BGM.audio.play().catch(()=>{});
+  if (S.cheat){ handleCheatInput(v); return; }
+  handleFreeInput(v);
+};
+$('cmd').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){
+    const v = $('cmd').value.trim();
+    if (!v){ if (!S.cheat) triggerCheatAttempt(); return; }
+    $('cmd').value = '';
+    BGM.audio.play().catch(()=>{});
+    if (S.cheat){ handleCheatInput(v); return; }
+    handleFreeInput(v);
+  }
+});
+
+/* ---------- 开局 ---------- */
+window.startGame = function(diffKey){
+  $('difficulty-screen').style.display = 'none';
+  S.diff = diffKey;
+  const supply = D().startSupply;
+  for (const [k,v] of Object.entries(supply)){
+    S.inv[k] = (S.inv[k]||0) + v;
+  }
+  initStory();
+};
+
+function initStory(){
+  storyEl.innerHTML = '';
+  LOG.length = 0;
+  title('荒岛求生 · 命座觉醒 v4');
+  say('你在沙滩上醒来。海水还在涨，天边是灰蓝色的。', 'narr');
+  say('你不记得自己是谁，只记得一件事——<span class="em">活下去。</span>', 'narr');
+  say(`<span class="sys">难度：${D().name}。下方有 A~L 选项，也可以直接在输入框里输入你想做的事。</span>`);
+  say('<span class="sys">长按「探索」可勾选搜寻目标。签到会自动补签。右上角 🎵 可加载音乐，⚙ 打开菜单（存档/日志）。</span>');
+  renderHUD();
+  showChoices(buildChoices());
+  saveGame();
+}
+
+/* ---------- 初始化 ---------- */
+function init(){
+  if (loadGame()){
+    if (S.dead){ location.reload(); return; }
+    title('荒岛求生 · 命座觉醒 v4');
+    say('<span class="good">已读取上次存档。</span>');
+    say(`<span class="sys">第 ${S.day} 天 · ${D().name} · ${S.region}</span>`);
+    renderHUD();
+    showChoices(buildChoices());
+    return;
+  }
+  $('difficulty-screen').style.display = 'flex';
+}
+
+init();
+</script>
+</body>
+</html>
